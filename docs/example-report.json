@@ -1,0 +1,99 @@
+{
+  "_note": "Сокращённый пример portfolio_raw.json: массивы обрезаны до нескольких записей, номера счетов заменены. Полный файл содержит все позиции, операции за выбранный период, купоны и дивиденды.",
+  "as_of": "2026-12-16",
+  "accounts": [
+    {
+      "id": "2000000003",
+      "name": "Пенсия на Облигациях",
+      "type": "ACCOUNT_TYPE_INDIVIDUAL",
+      "opened": "2024-02-09",
+      "totalAmountPortfolio": 81844.29,
+      "totalAmountBonds": 81585.46,
+      "totalAmountShares": 0,
+      "totalAmountEtf": 0,
+      "totalAmountCurrencies": 258.83,
+      "expectedYield": -1.3,
+      "expectedYieldFifo": -1080.96,
+      "dailyYield": 0
+    }
+  ],
+  "positions": [
+    {
+      "account_id": "2000000003",
+      "account_name": "Пенсия на Облигациях",
+      "ticker": "RU000A10AZ45",
+      "figi": "TCS00A10AZ45",
+      "type": "bond",
+      "quantity": 9,
+      "lots": 9,
+      "price": 1077.2,
+      "avg": 1074.9,
+      "avg_fifo": 1074.9,
+      "nkd": 15.49,
+      "value": 9694.8,
+      "pl": 20.7,
+      "pl_fifo": -112.2
+    },
+    {
+      "account_id": "2000000003",
+      "account_name": "Пенсия на Облигациях",
+      "ticker": "SU26253RMFS3",
+      "figi": "SU26253RMFS3",
+      "type": "bond",
+      "quantity": 10,
+      "lots": 10,
+      "price": 808.95,
+      "avg": 840.62,
+      "avg_fifo": 840.62,
+      "nkd": 20.3,
+      "value": 8089.5,
+      "pl": -316.7,
+      "pl_fifo": -316.7
+    }
+  ],
+  "operations": [
+    {
+      "account_id": "2000000003",
+      "date": "2026-12-15",
+      "type": "OPERATION_TYPE_BUY",
+      "desc": "",
+      "payment": -3991.92,
+      "price": 988.7,
+      "commission": 11.86,
+      "nkd": 9.7,
+      "qty": 4,
+      "id": "2080890989"
+    },
+    {
+      "account_id": "2000000003",
+      "date": "2026-12-15",
+      "type": "OPERATION_TYPE_COUPON",
+      "desc": "",
+      "payment": 59.45,
+      "price": null,
+      "commission": 0,
+      "nkd": null,
+      "qty": null,
+      "id": "2080538089"
+    }
+  ],
+  "coupons": [
+    {
+      "figi": "TCS00A10AZ45",
+      "ticker": "RU000A10AZ45",
+      "quantity": 9,
+      "date": "2026-12-18",
+      "per_bond": 16.03,
+      "days": 30
+    },
+    {
+      "figi": "TCS00A10AZ45",
+      "ticker": "RU000A10AZ45",
+      "quantity": 9,
+      "date": "2027-01-17",
+      "per_bond": 16.03,
+      "days": 30
+    }
+  ],
+  "dividends": []
+}

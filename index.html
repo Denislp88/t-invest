@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Отчёт по портфелю Т-Инвестиций из официального API: позиции, купонный календарь, денежный поток по месяцам и издержки. Один HTML-файл, read-only токен не покидает браузер.">
+<meta name="theme-color" content="#1f3864">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f3864'/%3E%3Cpath d='M18 45V33M32 45V24M46 45V17' stroke='%23ffffff' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="T-Invest Portfolio Digest — отчёт по портфелю Т-Инвестиций">
+<meta property="og:description" content="Позиции, купонный календарь, денежный поток по месяцам и разбор издержек в одном HTML-файле. Токен остаётся в браузере.">
+<meta name="twitter:card" content="summary_large_image">
+<title>Отчёт по портфелю Т-Инвестиций</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1a1d23; --mut:#6b7280; --line:#e5e7eb;
+          --ok:#0f7b3f; --bad:#c0392b; --warn:#b45309; --acc:#1f3864; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px 16px 64px; background:var(--bg); color:var(--ink);
+         font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; }
+  h1 { font-size:23px; margin:0 0 4px; color:var(--acc); }
+  .sub { color:var(--mut); font-size:13.5px; margin:0 0 22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
+          padding:20px; margin-bottom:18px; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+  .card h2 { font-size:16px; margin:0 0 14px; color:var(--acc); }
+  label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+  input[type=text], input[type=number], select {
+    width:100%; padding:11px 12px; border:1px solid #cfd5dd; border-radius:8px;
+    font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#fff; }
+  input:focus, select:focus { outline:none; border-color:var(--acc); box-shadow:0 0 0 3px rgba(31,56,100,.12); }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:150px; }
+  button { padding:12px 20px; border:0; border-radius:8px; font:600 14.5px/1 inherit;
+           cursor:pointer; transition:.15s; }
+  .primary { background:var(--acc); color:#fff; width:100%; margin-top:14px; }
+  .primary:hover:not(:disabled) { background:#16294a; }
+  .primary:disabled { background:#9aa4b2; cursor:not-allowed; }
+  .ghost { background:#eef1f5; color:var(--acc); }
+  .ghost:hover { background:#e2e7ee; }
+  .note { background:#fffbeb; border:1px solid #fde68a; border-radius:8px;
+          padding:12px 14px; font-size:13px; color:#78350f; margin-top:14px; }
+  .note b { color:#92400e; }
+  .good { background:#ecfdf5; border-color:#a7f3d0; color:#065f46; }
+  .good b { color:#047857; }
+  pre { background:#0f172a; color:#e2e8f0; padding:18px; border-radius:10px;
+        font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+        white-space:pre; overflow-x:auto; margin:0; max-height:640px; }
+  .err { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:8px;
+         padding:14px; font-size:13.5px; margin-top:14px; white-space:pre-wrap; }
+  .err code { background:#fff; padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  .btns { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .steps { counter-reset:s; margin:0; padding:0; list-style:none; font-size:13.5px; color:var(--mut); }
+  .steps li { counter-increment:s; padding:5px 0 5px 30px; position:relative; }
+  .steps li::before { content:counter(s); position:absolute; left:0; top:5px; width:20px; height:20px;
+                      background:var(--acc); color:#fff; border-radius:50%; font-size:11.5px;
+                      font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .hidden { display:none; }
+  .spin { display:inline-block; width:15px; height:15px; border:2px solid rgba(255,255,255,.35);
+          border-top-color:#fff; border-radius:50%; animation:sp .7s linear infinite;
+          vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg) } }
+  .kpi { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  .kpi div { flex:1; min-width:140px; background:#f8fafc; border:1px solid var(--line);
+             border-radius:8px; padding:10px 12px; }
+  .kpi span { display:block; font-size:11.5px; color:var(--mut); text-transform:uppercase;
+              letter-spacing:.4px; margin-bottom:3px; }
+  .kpi b { font-size:19px; font-weight:700; }
+  footer { text-align:center; color:var(--mut); font-size:12px; margin-top:26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Отчёт по портфелю Т-Инвестиций</h1>
+<p class="sub">Работает прямо в браузере. Ничего устанавливать не нужно. Токен никуда не отправляется, кроме официального API Т-Банка.</p>
+
+<div class="card">
+  <h2>Шаг 1. Токен</h2>
+  <label for="tok">Read-only токен T-Invest API</label>
+  <input type="text" id="tok" placeholder="t.xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+  <div class="note">
+    <b>Где взять:</b> откройте <b>tbank.ru/invest/settings</b> в браузере → блок «Токен для T-Invest API» →
+    создайте токен <b>только для чтения</b>. В мобильном приложении этого раздела нет.
+    <br><br>
+    <b>Безопасность.</b> Эта страница — обычный файл на вашем диске. Она не загружает ничего из интернета,
+    не содержит счётчиков и не отправляет токен никуда, кроме <code>invest-public-api.tbank.ru</code>.
+    Токен остаётся в памяти вкладки и исчезает после её закрытия — в файл он не записывается.
+    <br><br>
+    <b>После получения отчёта отзовите токен</b> там же, в настройках. Создание нового занимает 30 секунд.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Шаг 2. Период</h2>
+  <div class="row">
+    <div>
+      <label for="days">Операции за, дней</label>
+      <input type="number" id="days" value="365" min="1" max="3650">
+    </div>
+    <div>
+      <label for="cdays">Календарь купонов на, дней</label>
+      <input type="number" id="cdays" value="365" min="7" max="1095">
+    </div>
+  </div>
+  <button class="primary" id="go">Получить отчёт</button>
+  <div id="err" class="err hidden"></div>
+</div>
+
+<div id="out" class="card hidden">
+  <h2>Шаг 3. Результат</h2>
+  <div class="kpi" id="kpi"></div>
+  <div class="btns">
+    <button class="primary" id="copy" style="margin:0;width:auto;flex:2">Скопировать отчёт</button>
+    <button class="ghost" id="dl" style="flex:1">Скачать .txt</button>
+    <button class="ghost" id="dlj" style="flex:1">Скачать .json</button>
+  </div>
+  <p class="sub" style="margin:16px 0 8px">Скопируйте отчёт и вставьте в чат — я разберу и посчитаю доходности.</p>
+  <pre id="txt"></pre>
+</div>
+
+<div class="card">
+  <h2>Как это работает</h2>
+  <ol class="steps">
+    <li>Вы вставляете токен в поле выше и нажимаете «Получить отчёт».</li>
+    <li>Страница делает запросы напрямую в <b>invest-public-api.tbank.ru</b> из вашего браузера.</li>
+    <li>Данные обрабатываются локально, в этой вкладке. На сторонние серверы не уходит ничего.</li>
+    <li>Готовый отчёт показывается внизу — копируете его и присылаете в чат.</li>
+    <li>Закрываете вкладку — токен исчезает из памяти. Отзываете токен в настройках Т-Банка.</li>
+  </ol>
+  <div class="note good">
+    <b>Запросов будет много</b> (по одному на каждую облигацию ради календаря купонов), поэтому
+    выполнение занимает 20–60 секунд. Это нормально, не закрывайте вкладку.
+  </div>
+</div>
+
+<footer>Локальный инструмент. Не является индивидуальной инвестиционной рекомендацией.</footer>
+</div>
+
+<script>
+"use strict";
+const BASE = "https://invest-public-api.tbank.ru/rest";
+const V = "tinkoff.public.invest.api.contract.v1";
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// protobuf JSON отдаёт int64 строками — приводим аккуратно
+const N = v => (v === null || v === undefined || v === "") ? 0 : (typeof v === "number" ? v : parseFloat(v) || 0);
+const money = m => m ? +(N(m.units) + N(m.nano) / 1e9).toFixed(4) : null;
+const qnt  = q => q ? +(N(q.units) + N(q.nano) / 1e9).toFixed(6) : null;
+const dt   = s => s ? String(s).slice(0, 10) : "";
+const fmt  = (v, d = 2) => (v === null || v === undefined || isNaN(v)) ? "—"
+             : Number(v).toLocaleString("ru-RU", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pad  = (s, n) => { s = String(s ?? ""); return s.length >= n ? s.slice(0, n) : s + " ".repeat(n - s.length); };
+const lpad = (s, n) => { s = String(s ?? ""); return s.length >= n ? s.slice(-n) : " ".repeat(n - s.length) + s; };
+
+async function api(method, body, token, tries = 3) {
+  let last = null;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(`${BASE}/${V}.${method}`, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify(body || {})
+      });
+      const txt = await r.text();
+      let j = null; try { j = JSON.parse(txt); } catch (e) {}
+      if (r.ok) return j || {};
+      const msg = j && j.message ? j.message : txt.slice(0, 200);
+      if (r.status === 401 || r.status === 403) throw new Error("AUTH:" + r.status + ":" + msg);
+      last = `HTTP ${r.status}: ${msg}`;
+      if (r.status === 429) { await sleep(600 * (i + 1)); continue; }
+      if ([500, 502, 503, 504].includes(r.status)) { await sleep(400 * (i + 1)); continue; }
+      throw new Error("API:" + msg);
+    } catch (e) {
+      if (String(e.message).startsWith("AUTH:") || String(e.message).startsWith("API:")) throw e;
+      last = e.message || String(e);
+      await sleep(350 * (i + 1));
+    }
+  }
+  throw new Error("NET:" + last);
+}
+
+function showErr(text) {
+  const e = $("err"); e.classList.remove("hidden"); e.textContent = "";
+  const parts = document.createDocumentFragment();
+  parts.appendChild(document.createTextNode(text));
+  e.appendChild(parts);
+}
+
+const STATUS = t => { const b = $("go"); b.disabled = true; b.innerHTML = `<span class="spin"></span>${t}`; };
+const RESET  = () => { const b = $("go"); b.disabled = false; b.textContent = "Получить отчёт"; };
+
+async function run() {
+  $("err").classList.add("hidden");
+  $("out").classList.add("hidden");
+  const token = $("tok").value.trim().replace(/^["']|["']$/g, "");
+  if (!token) { showErr("Вставьте токен в поле на шаге 1."); return; }
+  if (!/^t\./.test(token)) { showErr("Токен Т-Инвестиций начинается с «t.» — проверьте, что скопировали его целиком."); return; }
+
+  const DAYS = Math.max(1, parseInt($("days").value, 10) || 365);
+  const CDAYS = Math.max(7, parseInt($("cdays").value, 10) || 365);
+  const today = new Date();
+  const iso = d => d.toISOString().slice(0, 10) + "T00:00:00Z";
+  const from = new Date(today.getTime() - DAYS * 864e5);
+  const to = new Date(today.getTime() + CDAYS * 864e5);
+
+  try {
+    STATUS("Получаю список счетов…");
+    const acc = await api("UsersService/GetAccounts", {}, token);
+    const accounts = acc.accounts || [];
+    if (!accounts.length) { showErr("Счетов не найдено. Откройте брокерский счёт в Т-Инвестициях."); RESET(); return; }
+
+    const pos = [], summ = [], ops = [], coup = [], divs = [];
+    const seen = new Set();
+
+    for (const a of accounts) {
+      const aid = a.id;
+      STATUS(`Счёт ${(a.name || aid).slice(0, 28)} — портфель…`);
+
+      let p = null;
+      try { p = await api("OperationsService/GetPortfolio", { accountId: aid, currency: "RUB" }, token); }
+      catch (e) { if (!String(e.message).startsWith("API:")) throw e; }
+
+      const tot = {};
+      if (p) {
+        for (const k of ["totalAmountPortfolio","totalAmountBonds","totalAmountShares","totalAmountEtf",
+                         "totalAmountCurrencies","expectedYield","expectedYieldFifo","dailyYield"])
+          tot[k] = money(p[k]);
+        for (const it of (p.positions || [])) {
+          const key = aid + "|" + (it.figi || it.ticker) + "|" + (it.instrumentType || "");
+          if (seen.has(key)) continue;
+          seen.add(key);
+          pos.push({
+            account_id: aid, account_name: a.name || "", ticker: it.ticker, figi: it.figi,
+            type: it.instrumentType, quantity: qnt(it.quantity), lots: qnt(it.quantityLots),
+            price: money(it.currentPrice), avg: money(it.averagePositionPrice),
+            avg_fifo: money(it.averagePositionPriceFifo), nkd: money(it.currentNkd),
+            value: +(money(it.currentPrice) * (qnt(it.quantity) || 0)).toFixed(2),
+            pl: money(it.expectedYield), pl_fifo: money(it.expectedYieldFifo)
+          });
+        }
+        summ.push({ id: aid, name: a.name || "", type: a.type, opened: dt(a.openedDate), ...tot });
+      }
+
+      // деньги из GetPositions (рубль приходит отдельной строкой)
+      try {
+        const pp = await api("OperationsService/GetPositions", { accountId: aid }, token);
+        for (const c of (pp.money || [])) {
+          const key = aid + "|CASH|" + (c.currency || "");
+          if (seen.has(key)) continue;
+          seen.add(key);
+          pos.push({ account_id: aid, account_name: a.name || "", ticker: c.currency || "RUB",
+                     figi: "", type: "money", quantity: money(c), lots: null, price: 1,
+                     avg: 1, avg_fifo: 1, nkd: null, value: money(c), pl: 0, pl_fifo: 0 });
+        }
+      } catch (e) {}
+
+      STATUS(`Счёт ${(a.name || aid).slice(0, 28)} — операции…`);
+      try {
+        const o = await api("OperationsService/GetOperations",
+          { accountId: aid, from: iso(from), to: iso(today), state: "OPERATION_STATE_EXECUTED" }, token);
+        for (const op of (o.operations || [])) {
+          const tr = (op.trades && op.trades.length) ? op.trades : [{}];
+          for (const t of tr) ops.push({
+            account_id: aid, date: dt(op.date), type: op.operationType,
+            desc: (op.description || "").replace(/\s+/g, " ").slice(0, 90),
+            payment: money(op.payment), price: money(op.price), commission: money(op.commission),
+            nkd: money(op.accruedInt), qty: t.quantity != null ? N(t.quantity) : null, id: op.id
+          });
+        }
+      } catch (e) {}
+
+      // купоны — строго по облигациям
+      const bonds = pos.filter(x => x.account_id === aid && x.type === "bond" && x.figi);
+      const uniq = [...new Map(bonds.map(b => [b.figi, b])).values()];
+      let n = 0;
+      for (const b of uniq) {
+        n++;
+        STATUS(`Купоны: ${(b.ticker || "").slice(0, 20)} (${n}/${uniq.length})…`);
+        try {
+          const c = await api("InstrumentsService/GetBondCoupons",
+            { figi: b.figi, from: iso(today), to: iso(to) }, token);
+          for (const ev of (c.events || [])) coup.push({
+            figi: b.figi, ticker: b.ticker, quantity: b.quantity,
+            date: dt(ev.couponDate), per_bond: money(ev.payOneBond),
+            days: ev.periodInDays != null ? N(ev.periodInDays) : null
+          });
+        } catch (e) {}
+        await sleep(60);
+      }
+
+      // выплаты фондов и дивиденды — строго по акциям/ETF
+      const eqs = pos.filter(x => x.account_id === aid && (x.type === "etf" || x.type === "share") && x.figi);
+      const ueq = [...new Map(eqs.map(b => [b.figi, b])).values()];
+      for (const b of ueq) {
+        STATUS(`Выплаты фонда: ${(b.ticker || "").slice(0, 20)}…`);
+        try {
+          const d = await api("InstrumentsService/GetDividends",
+            { figi: b.figi, from: iso(today), to: iso(to) }, token);
+          for (const ev of (d.dividends || [])) divs.push({
+            figi: b.figi, ticker: b.ticker, quantity: b.quantity,
+            date: dt(ev.dividendDate), record: dt(ev.recordDate),
+            per_share: money(ev.dividendPerShare), yield_pct: ev.dividendYield, pay_type: ev.payType
+          });
+        } catch (e) {}
+        await sleep(60);
+      }
+    }
+
+    STATUS("Считаю итоги…");
+    const report = build(pos, summ, ops, coup, divs, accounts, today, DAYS, CDAYS);
+    $("txt").textContent = report.text;
+    $("kpi").innerHTML = report.kpi;
+    $("out").classList.remove("hidden");
+    window.__report = report.text;
+    window.__json = JSON.stringify({ as_of: today.toISOString().slice(0,10), accounts: summ,
+      positions: pos, operations: ops, coupons: coup, dividends: divs }, null, 1);
+    $("out").scrollIntoView({ behavior: "smooth" });
+  } catch (e) {
+    const m = String(e.message || e);
+    if (m.startsWith("AUTH:")) {
+      showErr("Токен отклонён сервером (401/403).\n\n" +
+        "Причины:\n" +
+        "• токен отозван — создайте новый на tbank.ru/invest/settings\n" +
+        "• скопирован не целиком или с лишними символами\n" +
+        "• создан full-токен вместо read-only (тоже подходит, но проверьте)\n\n" +
+        "Ответ сервера: " + m.split(":").slice(2).join(":"));
+    } else if (m.startsWith("NET:")) {
+      showErr("Не удалось связаться с API Т-Банка.\n\n" +
+        "Ответ: " + m.slice(5) + "\n\n" +
+        "Что проверить:\n" +
+        "• интернет и VPN (API доступен из РФ; некоторые VPN блокируют его)\n" +
+        "• антивирус с веб-экраном может блокировать запросы — попробуйте отключить\n" +
+        "• вы открыли этот файл с диска? Если страница загружена с чужого сайта, браузер\n" +
+        "  может блокировать запрос. Сохраните файл локально и откройте двойным кликом.\n" +
+        "• откройте Консоль разработчика (F12) — там будет точная ошибка CORS или сети");
+    } else {
+      showErr("Ошибка: " + m.slice(0, 500));
+    }
+  }
+  RESET();
+}
+
+function build(pos, summ, ops, coup, divs, accounts, today, DAYS, CDAYS) {
+  // Рубли приходят ДВУМЯ строками: RUB000UTSTOM (type=currency) из GetPortfolio
+  // и "rub" (type=money) из GetPositions. Схлопываем в одну на счёт, иначе
+  // свободные деньги и весь капитал удваиваются.
+  const isCash = p => p.type === "money" || p.type === "currency" ||
+                      (p.ticker || "").toUpperCase().startsWith("RUB");
+  const cashByAcc = {};
+  const secRows = [];
+  for (const p of pos) {
+    if (isCash(p)) {
+      const v = p.value || 0;
+      if (v > (cashByAcc[p.account_id] || 0)) cashByAcc[p.account_id] = v;   // максимум, не сумма
+    } else {
+      secRows.push(p);
+    }
+  }
+  const cash = Object.values(cashByAcc).reduce((a, b) => a + b, 0);
+  const secSum = secRows.reduce((a, p) => a + (p.value || 0), 0);
+  const inv = secSum + cash;
+
+  // купонный доход по календарю API
+  const per = {};
+  for (const c of coup) {
+    const k = c.ticker || c.figi;
+    per[k] = per[k] || { sum: 0, n: 0, zero: 0, last: 0, days: null, q: c.quantity || 0 };
+    const v = c.per_bond || 0;
+    per[k].sum += v; per[k].n++;
+    if (!v) per[k].zero++; else per[k].last = v;
+    if (c.days) per[k].days = c.days;
+  }
+  const annual = {}, notes = [];
+  for (const k in per) {
+    const d0 = per[k];
+    let sum = d0.sum;
+    // у флоатеров будущие купоны не объявлены — API возвращает 0.
+    // Достраиваем оценку по последнему известному купону, иначе доходность занижается.
+    if (d0.zero && d0.last) {
+      sum += d0.zero * d0.last;
+      notes.push(`${k}: ${d0.zero} из ${d0.n} купонов ещё не объявлены (флоатер) — ` +
+                 `оценка по последнему объявленному ${fmt(d0.last)} ₽`);
+    } else if (d0.zero && !d0.last) {
+      notes.push(`${k}: все ${d0.n} купонов не объявлены — доход не учтён`);
+    }
+    annual[k] = sum * (d0.q || 0);
+  }
+  const coupYear = Object.values(annual).reduce((a, b) => a + b, 0);
+
+  const L = [];
+  L.push("# ОТЧЁТ ПО ПОРТФЕЛЮ Т-ИНВЕСТИЦИЙ");
+  L.push(`# дата ${today.toISOString().slice(0,10)} | операции за ${DAYS} дн | купоны на ${CDAYS} дн`);
+  L.push("# сформирован локально в браузере, токен никуда не отправлялся");
+  L.push("");
+  L.push("## СЧЕТА");
+  for (const a of accounts)
+    L.push(`  ${pad(a.id, 12)} ${pad((a.name || "—").slice(0, 26), 27)} ${pad(a.status || "", 22)} открыт ${a.opened || "—"}`);
+  L.push("");
+  L.push("## ИТОГИ ПО СЧЕТАМ");
+  for (const s of summ)
+    L.push(`  ${pad(s.id, 12)} портфель ${fmt(s.totalAmountPortfolio)} ₽ | облигации ${fmt(s.totalAmountBonds)}` +
+           ` | фонды ${fmt(s.totalAmountEtf)} | валюта ${fmt(s.totalAmountCurrencies)}` +
+           ` | P&L ${fmt(s.expectedYield)} ₽`);
+  L.push("");
+  L.push("## ПОЗИЦИИ");
+  L.push(`  ${pad("тикер", 16)}${lpad("кол-во", 10)}${lpad("цена", 11)}${lpad("ср.цена", 11)}` +
+         `${lpad("НКД", 8)}${lpad("стоимость", 13)}${lpad("P&L", 10)}${lpad("P&L %", 8)}`);
+  for (const p of [...secRows].sort((a, b) => (b.value || 0) - (a.value || 0))) {
+    const base = (p.value || 0) - (p.pl || 0);
+    L.push(`  ${pad(p.ticker || "—", 16)}${lpad(fmt(p.quantity, 4), 10)}${lpad(fmt(p.price), 11)}` +
+           `${lpad(fmt(p.avg), 11)}${lpad(fmt(p.nkd), 8)}${lpad(fmt(p.value), 13)}` +
+           `${lpad(fmt(p.pl), 10)}${lpad(base ? fmt((p.pl / base) * 100) + "%" : "—", 8)}`);
+  }
+  L.push(`  ${pad("Свободные деньги", 16)}${lpad("", 10)}${lpad("", 11)}${lpad("", 11)}` +
+         `${lpad("", 8)}${lpad(fmt(cash), 13)}`);
+  L.push(`  ${pad("ИТОГО", 16)}${lpad("", 10)}${lpad("", 11)}${lpad("", 11)}` +
+         `${lpad("", 8)}${lpad(fmt(inv), 13)}${lpad(fmt(secRows.reduce((a,p)=>a+(p.pl||0),0)), 10)}`);
+  L.push("");
+  L.push("## КУПОННЫЙ ДОХОД (по календарю API)");
+  for (const k of Object.keys(annual).sort((a, b) => annual[b] - annual[a]))
+    L.push(`  ${pad(k, 18)}${lpad(fmt(annual[k]), 12)} ₽/год   (${per[k].n} выплат × ${per[k].q} шт)`);
+  L.push(`  ${pad("ИТОГО облигации", 18)}${lpad(fmt(coupYear), 12)} ₽/год`);
+  for (const n of notes) L.push(`    ⚠ ${n}`);
+  const soon = coup.filter(c => (c.date || "") <= new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10));
+  if (soon.length) {
+    L.push("");
+    L.push("  БЛИЖАЙШИЕ 14 ДНЕЙ:");
+    for (const c of soon.sort((a, b) => (a.date || "").localeCompare(b.date || "")))
+      L.push(`    ${c.date}  ${pad(c.ticker || c.figi, 16)} ${(c.per_bond || 0).toFixed(2)} ₽ × ` +
+             `${fmt(c.quantity, 0)} шт = ${fmt((c.per_bond || 0) * (c.quantity || 0))} ₽ брутто`);
+  }
+  const ndiv = divs.reduce((a, d) => a + (d.per_share || 0) * (d.quantity || 0), 0);
+  if (ndiv) L.push(`  ${pad("Выплаты фондов", 18)}${lpad(fmt(ndiv), 12)} ₽/год`);
+  const total = coupYear + ndiv;
+  L.push("");
+  if (inv > 0) {
+    L.push(`  Текущая доходность : ${fmt(total / inv * 100)}% брутто  /  ${fmt(total * .87 / inv * 100)}% netto`);
+    L.push(`  НДФЛ 13%           : −${fmt(total * .13)} ₽/год`);
+    L.push(`  НА РУКИ            : ${fmt(total * .87)} ₽/год  =  ${fmt(total * .87 / 12, 0)} ₽/мес`);
+  }
+  L.push("");
+  L.push("## КУПОНЫ ПО МЕСЯЦАМ");
+  // для флоатеров с необъявленным купоном подставляем последний известный — иначе
+  // месячные суммы расходятся с годовой величиной выше
+  const lastKnown = {};
+  for (const c of coup) {
+    const k = c.ticker || c.figi;
+    if (c.per_bond) lastKnown[k] = c.per_bond;
+  }
+  const mon = {};
+  for (const c of coup) {
+    const m = (c.date || "").slice(0, 7);
+    if (!m) continue;
+    const k = c.ticker || c.figi;
+    const v = c.per_bond || lastKnown[k] || 0;
+    mon[m] = (mon[m] || 0) + v * (c.quantity || 0);
+  }
+  for (const d of divs) {
+    const m = (d.date || "").slice(0, 7);
+    if (!m) continue;
+    mon[m] = (mon[m] || 0) + (d.per_share || 0) * (d.quantity || 0);
+  }
+  let run = 0;
+  for (const m of Object.keys(mon).sort()) {
+    run += mon[m];
+    L.push(`  ${m}  ${lpad(fmt(mon[m]), 10)} ₽ брутто   ${lpad(fmt(mon[m] * .87), 9)} ₽ на руки   накопительно ${lpad(fmt(run), 10)}`);
+  }
+  L.push("");
+  L.push("## ОПЕРАЦИИ И ИЗДЕРЖКИ");
+  const T = k => ops.filter(o => o.type === k);
+  const S = k => T(k).reduce((a, o) => a + Math.abs(o.payment || 0), 0);
+  const buyV = S("OPERATION_TYPE_BUY"), sellV = S("OPERATION_TYPE_SELL");
+  const nB = T("OPERATION_TYPE_BUY").length, nS = T("OPERATION_TYPE_SELL").length;
+  const fee = T("OPERATION_TYPE_BROKER_FEE").reduce((a, o) => a + Math.abs(o.payment || 0), 0);
+  const tax = S("OPERATION_TYPE_TAX"), taxC = T("OPERATION_TYPE_TAX_CORRECTION").reduce((a,o)=>a+(o.payment||0),0);
+  const inp = S("OPERATION_TYPE_INPUT"), outp = S("OPERATION_TYPE_OUTPUT");
+  L.push(`  внесено            ${lpad(fmt(inp), 13)} ₽`);
+  L.push(`  выведено           ${lpad(fmt(outp), 13)} ₽`);
+  L.push(`  покупок ${nB} на     ${lpad(fmt(buyV), 13)} ₽`);
+  L.push(`  продаж ${nS} на      ${lpad(fmt(sellV), 13)} ₽`);
+  L.push(`  комиссии брокера   ${lpad(fmt(fee), 13)} ₽` + (buyV ? `   (${fmt(fee / buyV * 100, 3)}% от покупок)` : ""));
+  if (nB) L.push(`  средняя покупка    ${lpad(fmt(buyV / nB), 13)} ₽`);
+  L.push(`  удержано НДФЛ      ${lpad(fmt(tax), 13)} ₽` + (taxC ? `, корректировка ${fmt(taxC)} ₽` : ""));
+  const small = T("OPERATION_TYPE_BUY").filter(o => o.payment && -o.payment < 5000);
+  if (small.length) {
+    const sf = small.reduce((a, o) => a + Math.abs(o.payment || 0), 0);
+    L.push("");
+    L.push(`  ⚠ сделок покупки меньше 5 000 ₽: ${small.length} на сумму ${fmt(sf)} ₽`);
+    L.push(`    На них срабатывает минимальная комиссия 15 ₽ → эффективная ставка выше 0,3%.`);
+    L.push(`    Правило: одна сделка не меньше 5 000 ₽.`);
+  }
+  const minfee = ops.filter(o => o.type === "OPERATION_TYPE_BROKER_FEE" && Math.abs(o.payment || 0) >= 14.9 && Math.abs(o.payment || 0) <= 15.1);
+  if (minfee.length) L.push(`  ⚠ списаний ровно по 15,00 ₽: ${minfee.length} — подтверждает минимальную комиссию тарифа`);
+
+  // API не отдаёт ни description, ни instrumentUid в GetOperations.
+  // Определяем бумагу по цене сделки, сопоставляя со средней ценой позиции.
+  const byPrice = new Map();
+  for (const p of secRows) if (p.avg && p.ticker) byPrice.set(+Number(p.avg).toFixed(2), p.ticker);
+  const who = o => {
+    if (o.desc) return o.desc;
+    const pr = +Number(o.price || 0).toFixed(2);
+    if (!pr) return "";
+    if (byPrice.has(pr)) return byPrice.get(pr);
+    let best = null, bd = 1e9;
+    for (const [a, t] of byPrice) { const d = Math.abs(a - pr); if (d < bd) { bd = d; best = t; } }
+    return bd < 2 ? best + " (~)" : `цена ${pr}`;
+  };
+  L.push("");
+  L.push("## ПОСЛЕДНИЕ 30 ОПЕРАЦИЙ");
+  L.push(`  ${pad("дата", 12)}${pad("тип", 16)}${lpad("сумма", 12)}${lpad("кол", 6)}${lpad("цена", 10)}  бумага`);
+  for (const o of [...ops].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 30))
+    L.push(`  ${pad(o.date, 12)}${pad((o.type || "").replace("OPERATION_TYPE_", ""), 16)}` +
+           `${lpad(fmt(o.payment), 12)}${lpad(o.qty != null ? fmt(o.qty, 0) : "—", 6)}` +
+           `${lpad(o.price ? fmt(o.price) : "—", 10)}  ${who(o)}`);
+
+  if (divs.length) {
+    L.push(""); L.push("## БЛИЖАЙШИЕ ВЫПЛАТЫ ФОНДОВ / ДИВИДЕНДЫ");
+    for (const d of divs)
+      L.push(`  ${d.date}  ${pad(d.ticker || d.figi, 16)} ${fmt(d.per_share, 4)} на бумагу × ${fmt(d.quantity, 0)} шт = ${fmt((d.per_share||0)*(d.quantity||0))} ₽`);
+  } else {
+    L.push(""); L.push("## ВЫПЛАТЫ ФОНДОВ / ДИВИДЕНДЫ");
+    L.push("  API не вернул предстоящих выплат. Для TPAY смотрите «Календарь инвестора» в приложении.");
+  }
+  L.push("");
+  L.push("# Конец отчёта. Токен можно отзывать: tbank.ru/invest/settings");
+
+  const kpi = [
+    ["Капитал", fmt(inv, 0) + " ₽"],
+    ["На руки", fmt(total * .87 / 12, 0) + " ₽/мес"],
+    ["Доходность", fmt(total / inv * 100) + "% брутто"],
+    ["Свободно", fmt(cash, 0) + " ₽"],
+    ["Позиций", secRows.length],
+    ["Комиссии", fmt(fee, 0) + " ₽"]
+  ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+
+  return { text: L.join("\n"), kpi };
+}
+
+function download(name, text, type) {
+  const b = new Blob([text], { type: type || "text/plain;charset=utf-8" });
+  const u = URL.createObjectURL(b);
+  const a = document.createElement("a");
+  a.href = u; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(u); }, 400);
+}
+
+$("go").addEventListener("click", run);
+$("tok").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(window.__report || "");
+    const b = $("copy"); const t = b.textContent;
+    b.textContent = "✓ Скопировано — вставляйте в чат";
+    setTimeout(() => b.textContent = t, 2600);
+  } catch (e) {
+    const r = document.createRange(); r.selectNode($("txt"));
+    getSelection().removeAllRanges(); getSelection().addRange(r);
+    showErr("Не смог скопировать автоматически. Текст выделен — нажмите Ctrl+C.");
+  }
+});
+$("dl").addEventListener("click", () => download("portfolio_digest.txt", window.__report || ""));
+$("dlj").addEventListener("click", () => download("portfolio_raw.json", window.__json || "{}", "application/json"));
+</script>
+</body>
+</html>

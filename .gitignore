@@ -1,0 +1,23 @@
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Node (в проекте не используется, но пусть не попадёт в индекс)
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# Секреты и личные выгрузки
+.env
+.env.*
+*.token
+token.txt
+portfolio_raw.json
+portfolio_digest.txt
+private/
+
+# Временные файлы
+*.log
+*.tmp

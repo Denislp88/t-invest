@@ -1,30 +1,3 @@
-<div align="center">
-  <img src="docs/banner.svg" alt="T-Invest Portfolio Digest — отчёт по портфелю Т-Инвестиций в одном HTML-файле" width="100%">
-</div>
-
-<p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1f3864?style=flat-square"></a>
-  <img alt="Single file" src="https://img.shields.io/badge/single%20file-index.html-1f3864?style=flat-square">
-  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-0f7b3f?style=flat-square">
-  <img alt="Token stays local" src="https://img.shields.io/badge/token-stays%20in%20browser-c0392b?style=flat-square">
-  <img alt="T-Invest API" src="https://img.shields.io/badge/API-T--Invest-ffdd2d?style=flat-square&labelColor=333333">
-</p>
-
-<p align="center">
-  <b>Один HTML-файл, который превращает портфель в Т-Инвестициях в понятный отчёт:</b><br>
-  позиции, купонный календарь, денежный поток по месяцам и разбор издержек.
-</p>
-
-<p align="center">
-  <a href="docs/example-report.txt">Пример отчёта</a> ·
-  <a href="#быстрый-старт">Быстрый старт</a> ·
-  <a href="#как-это-работает">Как это работает</a> ·
-  <a href="docs/api-notes.md">Заметки по API</a> ·
-  <a href="#ограничения">Ограничения</a>
-</p>
-
----
-
 ## Зачем
 
 Брокерское приложение показывает портфель по одной бумаге за раз, а выгрузка операций — это CSV без купонов и без календаря выплат. Чтобы ответить на простые вопросы, приходилось сводить всё вручную в таблице:
